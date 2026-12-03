@@ -322,6 +322,10 @@ type Swap @entity(immutable: true) {
   hasDynamicSwapFee: Boolean!
   "Transaction sender for the swap (often a Router; the Vault event has no swapper)"
   user: Bytes!
+  "Addresses that transferred ERC20 tokens into the Vault in the swap's transaction (deduped, from receipt logs)"
+  tokenSenders: [Bytes!]!
+  "Transaction recipient (event.transaction.to), null for contract creation"
+  txTo: Bytes
   "Block number when the swap occurred"
   blockNumber: BigInt!
   "Timestamp of the block when the swap occurred"
