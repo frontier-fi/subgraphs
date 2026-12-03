@@ -26,7 +26,6 @@ const entry = {
     ? `${BASE_URL}/api/public/query_deployment?subgraph_id=${id}`
     : null,
   endpoint: `${BASE_URL}/api/public/${ACCOUNT_ID}/subgraphs/${name}/${version}/gn`,
-  endpointLatest: `${BASE_URL}/api/public/${ACCOUNT_ID}/subgraphs/${name}/latest/gn`,
   ipfs: id ? `${BASE_URL}/api/subgraph/ipfs/cat?arg=${id}` : null,
   deployedAt: new Date().toISOString(),
 };

@@ -105,6 +105,8 @@ jobs:
           {
             echo "## Deployments"
             echo ""
+            echo "Note: CI deploys versioned \`/<version>/gn\` endpoints only; promote \`latest\` manually in the Ormi dashboard."
+            echo ""
             echo '```json'
             cat deployments.json
             echo '```'
