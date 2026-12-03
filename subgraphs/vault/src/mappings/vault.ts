@@ -53,7 +53,12 @@ import {
   updateProtocolYieldFeeAmounts,
 } from "../helpers/entities";
 import { ZERO_ADDRESS, ZERO_BD, ZERO_BI } from "../helpers/constants";
-import { decodeBufferBalances, scaleDown, scaleUp } from "../helpers/misc";
+import {
+  decodeBufferBalances,
+  extractVaultTokenSenders,
+  scaleDown,
+  scaleUp,
+} from "../helpers/misc";
 import { BPT, ProtocolFeeController } from "../types/templates";
 import { ERC20 } from "../types/Vault/ERC20";
 import { VaultExtension } from "../types/Vault/VaultExtension";
@@ -392,6 +397,8 @@ export function handleSwap(event: SwapEvent): void {
   // Vault Swap has no swapper field. transaction.from is the account or router
   // that submitted the swap (historical behaviour).
   swap.user = event.transaction.from;
+  swap.tokenSenders = extractVaultTokenSenders(event.receipt, event.address);
+  swap.txTo = event.transaction.to;
   swap.logIndex = event.logIndex;
   swap.blockNumber = event.block.number;
   swap.blockTimestamp = event.block.timestamp;

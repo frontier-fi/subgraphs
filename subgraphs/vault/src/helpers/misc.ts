@@ -1,4 +1,41 @@
-import { BigDecimal, BigInt, Bytes } from "@graphprotocol/graph-ts";
+import { Address, BigDecimal, BigInt, Bytes, ethereum } from "@graphprotocol/graph-ts";
+
+const ERC20_TRANSFER_TOPIC = Bytes.fromHexString(
+  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+);
+
+/**
+ * Returns deduped addresses that transferred ERC20 tokens into the Vault in
+ * the swap's transaction receipt. Ignores ERC721 Transfer logs (4 topics) and
+ * returns an empty array when the receipt is unavailable.
+ */
+export function extractVaultTokenSenders(
+  receipt: ethereum.TransactionReceipt | null,
+  vaultAddress: Address
+): Array<Bytes> {
+  let senders = new Array<Bytes>();
+  if (receipt == null) return senders;
+
+  let seen = new Set<string>();
+  let logs = receipt.logs;
+  for (let i = 0; i < logs.length; i++) {
+    let entry = logs[i];
+    if (entry.topics.length != 3) continue;
+    if (!entry.topics[0].equals(ERC20_TRANSFER_TOPIC)) continue;
+    if (entry.topics[1].length != 32 || entry.topics[2].length != 32) continue;
+
+    let to = Bytes.fromUint8Array(entry.topics[2].subarray(12));
+    if (!to.equals(vaultAddress)) continue;
+
+    let from = Bytes.fromUint8Array(entry.topics[1].subarray(12));
+    let key = from.toHexString();
+    if (!seen.has(key)) {
+      seen.add(key);
+      senders.push(from);
+    }
+  }
+  return senders;
+}
 
 export class BufferBalances {
   wrappedRaw: BigInt;
