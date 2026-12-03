@@ -198,6 +198,10 @@ const OTHER_TOPIC = Bytes.fromHexString(
 const EXECUTOR = Address.fromString("0x8f10b468b06c6fd214b65f87778827f7d113f996");
 const ROUTER = Address.fromString("0x6131b5fae19ea4f9d964eac0408e4408b66337b5");
 
+const TRANSFER_AMOUNT_DATA = Bytes.fromHexString(
+  "0x0000000000000000000000000000000000000000000000000000000000000064"
+);
+
 function padAddressTopic(addr: Address): Bytes {
   let padded = new Bytes(32);
   padded.fill(0);
@@ -207,11 +211,15 @@ function padAddressTopic(addr: Address): Bytes {
   return padded;
 }
 
-function makeLog(token: Address, topics: Array<Bytes>): ethereum.Log {
+function makeLog(
+  token: Address,
+  topics: Array<Bytes>,
+  data: Bytes = Bytes.empty()
+): ethereum.Log {
   return new ethereum.Log(
     token,
     topics,
-    Bytes.empty(),
+    data,
     Bytes.empty(),
     Bytes.empty(),
     Bytes.empty(),
@@ -223,12 +231,17 @@ function makeLog(token: Address, topics: Array<Bytes>): ethereum.Log {
   );
 }
 
-function erc20TransferLog(token: Address, from: Address, to: Address): ethereum.Log {
-  return makeLog(token, [
-    TRANSFER_TOPIC,
-    padAddressTopic(from),
-    padAddressTopic(to),
-  ]);
+function erc20TransferLog(
+  token: Address,
+  from: Address,
+  to: Address,
+  data: Bytes = TRANSFER_AMOUNT_DATA
+): ethereum.Log {
+  return makeLog(
+    token,
+    [TRANSFER_TOPIC, padAddressTopic(from), padAddressTopic(to)],
+    data
+  );
 }
 
 function erc721TransferLog(
@@ -315,6 +328,25 @@ describe("swap tokenSenders from receipt", () => {
     event.receipt = receiptWithLogs([
       erc721TransferLog(TOKEN_A, HOLDER, VAULT_ADDRESS, BigInt.fromI32(42)),
       makeLog(TOKEN_A, [OTHER_TOPIC, padAddressTopic(HOLDER), padAddressTopic(VAULT_ADDRESS)]),
+      erc20TransferLog(TOKEN_A, EXECUTOR, VAULT_ADDRESS),
+    ]);
+
+    handleSwap(event);
+
+    let swap = loadSavedSwap(event);
+    assert.i32Equals(swap.tokenSenders.length, 1);
+    assert.bytesEquals(swap.tokenSenders[0], EXECUTOR);
+  });
+
+  test("ignores ERC20 Transfer logs with empty or truncated data payloads", () => {
+    setUpSwapPool();
+    setStoreEventsFrom(1);
+    let truncated = new Bytes(31);
+    truncated.fill(1);
+    let event = swapEvent(wad("0.01"), wad("1"));
+    event.receipt = receiptWithLogs([
+      erc20TransferLog(TOKEN_A, HOLDER, VAULT_ADDRESS, Bytes.empty()),
+      erc20TransferLog(TOKEN_A, ROUTER, VAULT_ADDRESS, truncated),
       erc20TransferLog(TOKEN_A, EXECUTOR, VAULT_ADDRESS),
     ]);
 

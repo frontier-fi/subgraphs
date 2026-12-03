@@ -23,6 +23,7 @@ export function extractVaultTokenSenders(
     if (entry.topics.length != 3) continue;
     if (!entry.topics[0].equals(ERC20_TRANSFER_TOPIC)) continue;
     if (entry.topics[1].length != 32 || entry.topics[2].length != 32) continue;
+    if (entry.data.length != 32) continue;
 
     let to = Bytes.fromUint8Array(entry.topics[2].subarray(12));
     if (!to.equals(vaultAddress)) continue;
